@@ -2,9 +2,8 @@
 server {
     listen 443 ssl http2;
     server_name lunoe.dk www.lunoe.dk;
-
-    ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem; # managed by Certbot
 
     root /var/www/lunoe.dk;
     index index.html index.htm;
@@ -18,9 +17,8 @@ server {
 server {
     listen 443 ssl http2;
     server_name m.lunoe.dk www.m.lunoe.dk;
-
-    ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem; # managed by Certbot
 
     root /var/www/m.lunoe.dk/app;
     index index.html index.htm;
@@ -41,15 +39,15 @@ server {
     }
 }
 
-# 3. Subdomain: music-suggest.lunoe.dk
+# 3. Subdomain: jb.lunoe.dk
 server {
     listen 443 ssl http2;
-    server_name music-suggest.lunoe.dk www.music-suggest.lunoe.dk;
+    server_name jb.lunoe.dk www.jb.lunoe.dk;
 
     ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem;
 
-    root /var/www/music-suggest.lunoe.dk;
+    root /var/www/jb.lunoe.dk;
     index index.html index.htm;
 
     # Replaces your Apache ProxyPass /swap and /refresh for Ruby
@@ -70,9 +68,29 @@ server {
 
 # 4. Global HTTP to HTTPS Redirect
 server {
+    if ($host = www.m.lunoe.dk) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+    if ($host = m.lunoe.dk) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+    if ($host = www.lunoe.dk) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+    if ($host = lunoe.dk) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
     listen 80 default_server;
     listen [::]:80 default_server;
-    server_name lunoe.dk www.lunoe.dk m.lunoe.dk www.m.lunoe.dk music-suggest.lunoe.dk www.music-suggest.lunoe.dk;
+    server_name lunoe.dk www.lunoe.dk m.lunoe.dk www.m.lunoe.dk jb.lunoe.dk www.jb.lunoe.dk;
 
     return 301 https://$host$request_uri;
 }
