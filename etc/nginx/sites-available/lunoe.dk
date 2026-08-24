@@ -1,7 +1,7 @@
-# 1. Main Site: lunoe.dk & www.lunoe.dk
+# 1. Main Site: lunoe.dk
 server {
     listen 443 ssl http2;
-    server_name lunoe.dk www.lunoe.dk;
+    server_name lunoe.dk;
     ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem; # managed by Certbot
     ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem; # managed by Certbot
 
@@ -13,10 +13,35 @@ server {
     }
 }
 
-# 2. Subdomain: m.lunoe.dk & www.m.lunoe.dk (With WebSockets!)
+# 2. Catch-all HTTP rule to enforce HTTPS globally
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ~^www\.(?<sub_domain>[\w-]+)\.lunoe\.dk$;
+    return 301 https://$host$request_uri;
+}
+
+# 3. General HTTPS rule to strip 'www.' from any subdomain
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+
+    # Matches www.subdomain.lunoe.dk and saves 'subdomain' into $sub_domain
+    server_name ~^www\.(?<sub_domain>[\w-]+)\.lunoe\.dk$;
+
+    ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    # Redirects cleanly to the destination naked subdomain
+    return 301 https://$sub_domain.lunoe.dk$request_uri;
+}
+
+# 4. Subdomain: m.lunoe.dk (With WebSockets!)
 server {
     listen 443 ssl http2;
-    server_name m.lunoe.dk www.m.lunoe.dk;
+    server_name m.lunoe.dk;
     ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem; # managed by Certbot
     ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem; # managed by Certbot
 
@@ -39,10 +64,10 @@ server {
     }
 }
 
-# 3. Subdomain: jb.lunoe.dk
+# 5. Subdomain: jb.lunoe.dk
 server {
     listen 443 ssl http2;
-    server_name jb.lunoe.dk www.jb.lunoe.dk;
+    server_name jb.lunoe.dk;
 
     ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem;
@@ -66,31 +91,29 @@ server {
     }
 }
 
-# 4. Global HTTP to HTTPS Redirect
+# 6. Subdomain: c.lunoe.dk
 server {
-    if ($host = www.m.lunoe.dk) {
-        return 301 https://$host$request_uri;
-    } # managed by Certbot
+    listen 443 ssl http2;
+    server_name c.lunoe.dk;
 
+    ssl_certificate /etc/letsencrypt/live/lunoe.dk/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/lunoe.dk/privkey.pem;
 
-    if ($host = m.lunoe.dk) {
-        return 301 https://$host$request_uri;
-    } # managed by Certbot
+    root /var/www/c.lunoe.dk;
+    index index.html index.htm;
 
+    # Replaces your Apache ProxyPass /swap and /refresh for Ruby
+    location /swap {
+        proxy_pass http://localhost:1234/swap;
+        proxy_set_header Host $host;
+    }
 
-    if ($host = www.lunoe.dk) {
-        return 301 https://$host$request_uri;
-    } # managed by Certbot
+    location /refresh {
+        proxy_pass http://localhost:1234/refresh;
+        proxy_set_header Host $host;
+    }
 
-
-    if ($host = lunoe.dk) {
-        return 301 https://$host$request_uri;
-    } # managed by Certbot
-
-
-    listen 80 default_server;
-    listen [::]:80 default_server;
-    server_name lunoe.dk www.lunoe.dk m.lunoe.dk www.m.lunoe.dk jb.lunoe.dk www.jb.lunoe.dk;
-
-    return 301 https://$host$request_uri;
+    location / {
+        try_files $uri $uri/ =404;
+    }
 }
